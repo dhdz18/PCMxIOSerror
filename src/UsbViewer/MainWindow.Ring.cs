@@ -19,7 +19,7 @@ public partial class MainWindow
 
         var scale = Math.Min(Preview.ActualWidth / _videoSize.Width, Preview.ActualHeight / _videoSize.Height);
         double width = _videoSize.Width * scale, height = _videoSize.Height * scale;
-        var size = height * 0.30;
+        var size = height * MoveRadius * 2;
         var ring = new Grid { Width = size, Height = size, IsHitTestVisible = false };
         ring.Children.Add(new Ellipse { Stroke = Brushes.Lime, StrokeThickness = 3 });
         ring.Children.Add(new TextBlock

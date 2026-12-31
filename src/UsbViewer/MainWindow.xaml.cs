@@ -366,6 +366,12 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (key is Key.F8 or Key.F9)
+        {
+            ResizeJoystick(key == Key.F9 ? 0.01 : -0.01);
+            e.Handled = true;
+            return;
+        }
         if (key is Key.F6 or Key.F7)
         {
             _sensitivity = Math.Clamp(_sensitivity + (key == Key.F7 ? 0.1 : -0.1), 0.2, 4.0);

@@ -76,6 +76,7 @@ public partial class MainWindow
     // Returns true when the key was used, so it does not also press a button.
     private bool HandleMappedKeyDown(Key key, bool repeat)
     {
+        key = SameSide(key);
         if (key is Key.F11 or Key.Escape or Key.LWin or Key.RWin || _videoSize.Width == 0) return false;
         // WASD is one joystick: once its centre is set, it works with or without aim mode.
         if (!_mapping && IsMoveKey(key) && _bridge is { IsReady: true } &&
@@ -118,8 +119,16 @@ public partial class MainWindow
         Enqueue(touch);
     }
 
+    private static Key SameSide(Key key) => key switch
+    {
+        Key.RightShift => Key.LeftShift,
+        Key.RightCtrl => Key.LeftCtrl,
+        _ => key
+    };
+
     private bool HandleMappedKeyUp(Key key)
     {
+        key = SameSide(key);
         if (_moveKeys.Remove(key))
         {
             UpdateJoystick();

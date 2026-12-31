@@ -20,6 +20,17 @@ public partial class MainWindow
     private (double U, double V) Spot(string name, double u, double v) =>
         _bindings.Find(name, Landscape) is { } point ? (point.U, point.V) : (u, v);
 
+    private double MoveRadius => _bindings.Find("MoveSize", Landscape)?.U ?? 0.09;
+
+    private void ResizeJoystick(double step)
+    {
+        var radius = Math.Round(Math.Clamp(MoveRadius + step, 0.02, 0.30), 2);
+        var saved = _bindings.Set(new KeyPoint("MoveSize", Landscape, radius, 0));
+        UpdateJoystick();
+        UpdateMoveRing();
+        TouchStatus.Text = saved ? $"Độ rộng joystick: {radius * 100:F0}" : "Không lưu được file phím.";
+    }
+
     private TouchPoint At(int finger, string action, double u, double v)
     {
         var p = TouchMapper.Map(u * _videoSize.Width, v * _videoSize.Height,
@@ -100,7 +111,7 @@ public partial class MainWindow
         Enqueue(At(FireFinger, pressed ? "down" : "up", u, v));
     }
 
-    private static bool IsMoveKey(Key key) => key is Key.W or Key.A or Key.S or Key.D or Key.LeftShift;
+    private static bool IsMoveKey(Key key) => key is Key.W or Key.A or Key.S or Key.D;
 
     private void UpdateJoystick()
     {
@@ -114,8 +125,8 @@ public partial class MainWindow
             return;
         }
         if (_videoSize.Width == 0) return;
-        // Radius is a share of the picture height; Shift pushes further to sprint.
-        var radius = (_moveKeys.Contains(Key.LeftShift) ? 0.28 : 0.15) / Math.Sqrt(x * x + y * y);
+        // Radius is a share of the picture height, adjusted with F8/F9.
+        var radius = MoveRadius / Math.Sqrt(x * x + y * y);
         if (!_moveDown)
         {
             _moveDown = true;
