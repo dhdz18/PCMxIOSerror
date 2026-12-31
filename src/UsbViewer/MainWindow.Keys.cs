@@ -20,11 +20,12 @@ public partial class MainWindow
 
     private void Map_Click(object sender, RoutedEventArgs e)
     {
+        if (Preview.Locked) StopAim();
         ReleaseKeys();
         _mapping = !_mapping;
         _picked = null;
         MapButton.Content = _mapping ? "Xong gán phím" : "Gán phím";
-        ShowMappingStatus(_mapping ? "Bấm chuột vào một chỗ trên màn hình iPhone." : "Đã thoát gán phím.");
+        ShowMappingStatus(_mapping ? "Bấm vào nút trong game rồi nhấn phím. F2: nút bắn, F3: ống ngắm, F4: tâm joystick, F5: vùng xoay camera." : "Đã thoát gán phím.");
     }
 
     private void ClearKeys_Click(object sender, RoutedEventArgs e)
@@ -54,7 +55,16 @@ public partial class MainWindow
     private bool HandleMappedKeyDown(Key key, bool repeat)
     {
         if (key is Key.F11 or Key.Escape or Key.LWin or Key.RWin || _videoSize.Width == 0) return false;
-        var name = key.ToString();
+        if (Preview.Locked && IsMoveKey(key))
+        {
+            if (_moveKeys.Add(key)) UpdateJoystick();
+            return true;
+        }
+        var name = key switch
+        {
+            Key.F2 => "Fire", Key.F3 => "Scope", Key.F4 => "Move", Key.F5 => "Look",
+            _ => key.ToString()
+        };
         if (_mapping)
         {
             if (repeat || _picked is not { } point) return true;
@@ -65,25 +75,30 @@ public partial class MainWindow
         }
 
         if (_held.ContainsKey(key)) return true;
-        if (_bridge is not { IsReady: true } || _bindings.Find(name, Landscape) is not { } binding) return false;
-        if (repeat) return true;
+        if (_bindings.Find(name, Landscape) is null) return false;
+        if (!repeat) HoldPoint(key, name);
+        return true;
+    }
 
-        // Finger 0 belongs to the mouse; keys share fingers 1..4.
-        var finger = Enumerable.Range(1, CoreDeviceTouchProtocol.MaxSlots - 1)
+    private void HoldPoint(Key key, string name)
+    {
+        if (_held.ContainsKey(key) || _bridge is not { IsReady: true } ||
+            _videoSize.Width == 0 || _bindings.Find(name, Landscape) is not { } binding) return;
+        var finger = Enumerable.Range(FirstKeyFinger, CoreDeviceTouchProtocol.MaxSlots - FirstKeyFinger)
             .FirstOrDefault(id => _held.Values.All(held => held.PointerId != id));
-        if (finger == 0) return true;
-        var (u, v) = (binding.U, binding.V);
-        var target = TouchMapper.Map(u * _videoSize.Width, v * _videoSize.Height,
-            _videoSize.Width, _videoSize.Height, _videoSize.Width, _videoSize.Height,
-            _orientation, _rotation, clamp: true)!.Value;
-        var touch = new TouchPoint(finger, "down", target.X, target.Y);
+        if (finger == 0) return;
+        var touch = At(finger, "down", binding.U, binding.V);
         _held[key] = touch;
         Enqueue(touch);
-        return true;
     }
 
     private bool HandleMappedKeyUp(Key key)
     {
+        if (_moveKeys.Remove(key))
+        {
+            UpdateJoystick();
+            return true;
+        }
         if (!_held.Remove(key, out var touch)) return false;
         Enqueue(touch with { Action = "up" });
         return true;
@@ -95,7 +110,11 @@ public partial class MainWindow
     }
 
     // Key-up events go elsewhere once the window loses focus.
-    private void Window_Deactivated(object? sender, EventArgs e) => ReleaseKeys();
+    private void Window_Deactivated(object? sender, EventArgs e)
+    {
+        if (Preview.Locked) StopAim();
+        ReleaseKeys();
+    }
 
     private void Window_KeyUp(object sender, KeyEventArgs e)
     {

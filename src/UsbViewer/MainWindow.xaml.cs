@@ -45,6 +45,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Preview.Pointer += Preview_Pointer;
+        Preview.Look += Preview_Look;
+        Preview.Button += Preview_Button;
+        Preview.LockLost += ReleaseAimFingers;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += PollCapture;
         Loaded += (_, _) => Run(RefreshDevicesAsync);
@@ -357,6 +360,19 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.System && e.SystemKey == Key.F4) return;
         var key = ActualKey(e);
+        if (key == Key.F1 || (key == Key.Escape && Preview.Locked))
+        {
+            if (!e.IsRepeat) ToggleAim();
+            e.Handled = true;
+            return;
+        }
+        if (key is Key.F6 or Key.F7)
+        {
+            _sensitivity = Math.Clamp(_sensitivity + (key == Key.F7 ? 0.1 : -0.1), 0.2, 4.0);
+            TouchStatus.Text = $"Độ nhạy chuột: {_sensitivity:F1}";
+            e.Handled = true;
+            return;
+        }
         if (HandleMappedKeyDown(key, e.IsRepeat))
         {
             e.Handled = true;
@@ -371,6 +387,7 @@ public partial class MainWindow : Window
 
     private void ToggleFullscreen()
     {
+        if (Preview.Locked) StopAim();
         if (!_fullscreen) _previousWindowState = WindowState;
         _fullscreen = !_fullscreen;
         Toolbar.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;

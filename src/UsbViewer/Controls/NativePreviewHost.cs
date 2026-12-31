@@ -28,6 +28,62 @@ public sealed class NativePreviewHost : HwndHost
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { public int Left, Top, Right, Bottom; }
 
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(nint hwnd, ref Point point);
+
+    [DllImport("user32.dll")]
+    private static extern bool ClipCursor(ref Rect rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool ClipCursor(nint none);
+
+    [DllImport("user32.dll")]
+    private static extern int ShowCursor(bool show);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point { public int X, Y; }
+
+    private Point _center;
+
+    // While locked the cursor is hidden and held at the centre; only its movement is reported.
+    public bool Locked { get; private set; }
+    public event Action<int, int>? Look;
+    public event Action<bool, bool>? Button; // (right button, pressed), only while locked
+    public event Action? LockLost;
+
+    public void Lock()
+    {
+        if (Locked || Handle == 0 || !GetClientRect(Handle, out var rect)) return;
+        var origin = new Point();
+        ClientToScreen(Handle, ref origin);
+        var screen = new Rect
+        {
+            Left = origin.X, Top = origin.Y,
+            Right = origin.X + rect.Right, Bottom = origin.Y + rect.Bottom
+        };
+        _center = new Point { X = origin.X + rect.Right / 2, Y = origin.Y + rect.Bottom / 2 };
+        SetCapture(Handle);
+        SetCursorPos(_center.X, _center.Y);
+        ClipCursor(ref screen);
+        ShowCursor(false);
+        Locked = true;
+    }
+
+    public void Unlock()
+    {
+        if (!Locked) return;
+        Locked = false;
+        ClipCursor(0);
+        ShowCursor(true);
+        ReleaseCapture();
+    }
+
     private bool _pressed;
     private double _x, _y;
 
@@ -36,6 +92,33 @@ public sealed class NativePreviewHost : HwndHost
 
     protected override nint WndProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
     {
+        if (Locked)
+        {
+            switch (message)
+            {
+                case 0x0200: // WM_MOUSEMOVE
+                    if (GetCursorPos(out var now) && (now.X != _center.X || now.Y != _center.Y))
+                    {
+                        Look?.Invoke(now.X - _center.X, now.Y - _center.Y);
+                        SetCursorPos(_center.X, _center.Y);
+                    }
+                    handled = true;
+                    return 0;
+                case 0x0201 or 0x0203 or 0x0202: // left button
+                    Button?.Invoke(false, message != 0x0202);
+                    handled = true;
+                    return 0;
+                case 0x0204 or 0x0206 or 0x0205: // right button
+                    Button?.Invoke(true, message != 0x0205);
+                    handled = true;
+                    return 0;
+                case 0x0215: // WM_CAPTURECHANGED
+                    Unlock();
+                    LockLost?.Invoke();
+                    break;
+            }
+        }
+
         switch (message)
         {
             case 0x0084: // WM_NCHITTEST: a STATIC window is click-through by default.

@@ -8,7 +8,7 @@ namespace IPhoneView;
 // Touch control over the same USB cable: mouse on the preview -> finger on the iPhone.
 public partial class MainWindow
 {
-    private const int Finger = 0;
+    private const int Finger = 0; // same slot as LookFinger; never used at the same time
 
     private DirectUsbInputBridge? _bridge;
     private CancellationTokenSource? _touchStart;
@@ -82,6 +82,9 @@ public partial class MainWindow
         _touchStart = null;
         _pending.Clear();
         _held.Clear();
+        _moveKeys.Clear();
+        _lookDown = _moveDown = _fireDown = false;
+        Preview.Unlock();
         _fingerDown = false;
         _orientation = null;
         // Closing the bridge releases every contact on the phone.
@@ -140,11 +143,18 @@ public partial class MainWindow
 
     private void Enqueue(TouchPoint point)
     {
-        if (point.Action == "move" && _pending.Count > 0 && _pending.Last().Action == "move")
+        // Keep only the newest waiting move of each finger.
+        if (point.Action == "move")
         {
-            var keep = _pending.ToArray();
-            _pending.Clear();
-            foreach (var item in keep[..^1]) _pending.Enqueue(item);
+            var items = _pending.ToList();
+            var last = items.FindLastIndex(item => item.PointerId == point.PointerId);
+            if (last >= 0 && items[last].Action == "move")
+            {
+                items[last] = point;
+                _pending.Clear();
+                foreach (var item in items) _pending.Enqueue(item);
+                return;
+            }
         }
         _pending.Enqueue(point);
         if (!_sending) _ = DrainAsync();
@@ -156,7 +166,13 @@ public partial class MainWindow
         try
         {
             while (_bridge is { IsReady: true } bridge && _pending.TryDequeue(out var point))
-                await bridge.SendTouchBatchAsync([point], DateTimeOffset.UtcNow.ToUnixTimeNanoseconds(), 0);
+            {
+                // Different fingers go out together so joystick and camera move at once.
+                var batch = new List<TouchPoint> { point };
+                while (_pending.TryPeek(out var next) && batch.All(item => item.PointerId != next.PointerId))
+                    batch.Add(_pending.Dequeue());
+                await bridge.SendTouchBatchAsync(batch, DateTimeOffset.UtcNow.ToUnixTimeNanoseconds(), 0);
+            }
         }
         catch (Exception error)
         {
@@ -189,6 +205,7 @@ public partial class MainWindow
 
     private void Rotation_Click(object sender, RoutedEventArgs e)
     {
+        if (Preview.Locked) StopAim();
         ReleaseKeys();
         _rotation = (RotationMode)(((int)_rotation + 1) % 3);
         RotationButton.Content = _rotation switch
@@ -205,6 +222,7 @@ public partial class MainWindow
         TouchButton.IsEnabled = !_closing && _session != 0 && (_bridge is not null || _videoSize.Width != 0);
         HomeButton.IsEnabled = LockButton.IsEnabled = VolumeDownButton.IsEnabled =
             VolumeUpButton.IsEnabled = !_closing && _bridge is { IsReady: true };
+        AimButton.IsEnabled = !_closing && _bridge is { IsReady: true };
         MapButton.IsEnabled = ClearKeysButton.IsEnabled = !_closing && _session != 0 && _videoSize.Width != 0;
         if (_videoSize.Width == 0 && _mapping)
         {
