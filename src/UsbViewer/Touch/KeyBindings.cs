@@ -5,12 +5,12 @@ namespace IPhoneView.Touch;
 
 // A point in the video picture (0..1), bound to a key. Portrait and landscape
 // keep separate sets because the same spot means a different button.
-internal sealed record KeyBinding(string Key, bool Landscape, double U, double V);
+internal sealed record KeyPoint(string Key, bool Landscape, double U, double V);
 
 internal sealed class KeyBindings
 {
     private readonly string _path;
-    private readonly List<KeyBinding> _items = [];
+    private readonly List<KeyPoint> _items = [];
 
     public KeyBindings(string path)
     {
@@ -18,19 +18,19 @@ internal sealed class KeyBindings
         try
         {
             if (File.Exists(path))
-                _items.AddRange((JsonSerializer.Deserialize<List<KeyBinding>>(File.ReadAllText(path)) ?? [])
+                _items.AddRange((JsonSerializer.Deserialize<List<KeyPoint>>(File.ReadAllText(path)) ?? [])
                     .Where(item => item is { Key: not null } && item.U is >= 0 and <= 1 && item.V is >= 0 and <= 1));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException) { }
     }
 
-    public KeyBinding? Find(string key, bool landscape) =>
+    public KeyPoint? Find(string key, bool landscape) =>
         _items.Find(item => item.Key == key && item.Landscape == landscape);
 
     public string[] Keys(bool landscape) =>
         _items.Where(item => item.Landscape == landscape).Select(item => item.Key).ToArray();
 
-    public bool Set(KeyBinding binding)
+    public bool Set(KeyPoint binding)
     {
         _items.RemoveAll(item => item.Key == binding.Key && item.Landscape == binding.Landscape);
         _items.Add(binding);

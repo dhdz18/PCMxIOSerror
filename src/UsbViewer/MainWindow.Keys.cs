@@ -59,7 +59,7 @@ public partial class MainWindow
         {
             if (repeat || _picked is not { } point) return true;
             _picked = null;
-            var saved = _bindings.Set(new KeyBinding(name, Landscape, point.U, point.V));
+            var saved = _bindings.Set(new KeyPoint(name, Landscape, point.U, point.V));
             ShowMappingStatus(saved ? $"Đã gán {name}. Bấm chỗ tiếp theo." : "Không lưu được file phím.");
             return true;
         }
