@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using IPhoneMirror.App.Services;
 using IPhoneView.Touch;
-
+using TouchPoint = IPhoneMirror.App.Services.TouchPoint;
 namespace IPhoneView;
 
 // Touch control over the same USB cable: mouse on the preview -> finger on the iPhone.
