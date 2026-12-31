@@ -42,6 +42,18 @@
                 <Button x:Name="CaptureButton" Content="Bắt đầu" Click="Capture_Click"
                         IsEnabled="False" MinWidth="92" Margin="8,0,0,0" />
                 <Button Content="Toàn màn hình" Click="Fullscreen_Click" ToolTip="F11" Margin="8,0,0,0" />
+                <Button x:Name="TouchButton" Content="Bật cảm ứng" Click="Touch_Click"
+                        IsEnabled="False" MinWidth="108" Margin="8,0,0,0" />
+                <Button x:Name="HomeButton" Content="Home" Tag="64" Click="Hardware_Click"
+                        IsEnabled="False" Margin="8,0,0,0" />
+                <Button x:Name="LockButton" Content="Khóa" Tag="48" Click="Hardware_Click"
+                        IsEnabled="False" Margin="8,0,0,0" />
+                <Button x:Name="VolumeDownButton" Content="Âm -" Tag="234" Click="Hardware_Click"
+                        IsEnabled="False" Margin="8,0,0,0" />
+                <Button x:Name="VolumeUpButton" Content="Âm +" Tag="233" Click="Hardware_Click"
+                        IsEnabled="False" Margin="8,0,0,0" />
+                <Button x:Name="RotationButton" Content="Xoay: Tự động" Click="Rotation_Click"
+                        ToolTip="Đổi nếu chạm bị lệch khi xoay ngang" Margin="8,0,0,0" />
             </WrapPanel>
         </Border>
 
@@ -56,6 +68,7 @@
         </Grid>
 
         <Border Grid.Row="2" x:Name="FpsBar" Background="Black">
+            <StackPanel Orientation="Horizontal">
             <TextBlock x:Name="Metrics" HorizontalAlignment="Left" Margin="6,1,0,1"
                        FontSize="14" FontWeight="SemiBold" Foreground="#E8EDF5">
                 <TextBlock.Style>
@@ -68,6 +81,9 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
+                <TextBlock x:Name="TouchStatus" Margin="12,1,6,1" FontSize="14" Foreground="#B4C0D2"
+                           TextWrapping="Wrap" MaxWidth="900" />
+            </StackPanel>
         </Border>
     </Grid>
 </Window>

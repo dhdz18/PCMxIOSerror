@@ -1,0 +1,33 @@
+name: Build PCM x IOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cmake -S . -B build/usb-viewer-native -G Ninja '-DCMAKE_BUILD_TYPE=Release' '-DIPHONEMIRROR_VERSION=1.8.5-pre6'
+          if ($LASTEXITCODE) { throw 'CMake configure failed' }
+          cmake --build build/usb-viewer-native --target iPhoneMirror.Core iPhoneMirror.UsbConfigurationSwitch
+          if ($LASTEXITCODE) { throw 'Native build failed' }
+          ./scripts/build_usb_viewer.ps1 -NativeDirectory build/usb-viewer-native/src/Core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PCMxIOS-win-x64
+          path: outputs/iPhoneView-win-x64

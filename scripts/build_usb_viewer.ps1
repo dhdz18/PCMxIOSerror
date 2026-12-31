@@ -4,7 +4,9 @@ param(
     [string]$NativeDirectory,
     [string]$OutputDirectory,
     [string]$AppleSupportPackagePath,
-    [string]$AppleUsbDriverDirectory
+    [string]$AppleUsbDriverDirectory,
+    [string]$Python = 'python',
+    [string]$BridgeDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,6 +35,35 @@ try {
     }
 
     Publish-ViewerComponent 'src/UsbViewer/iPhoneView.csproj'
+
+    # Touch control needs the USB bridge (tools/iUsbBridge.exe) and the DDI (tools/ddi).
+    $toolsDirectory = Join-Path $OutputDirectory 'tools'
+    New-Item -ItemType Directory -Path $toolsDirectory -Force | Out-Null
+    if (!$BridgeDirectory) {
+        . (Join-Path $PSScriptRoot 'UsbBridgeBuildSource.ps1')
+        $BridgeDirectory = Join-Path $root 'dist/usb-viewer-bridge'
+        $workRoot = Join-Path $root 'work/usb-bridge-build'
+        $stage = New-UsbBridgeBuildSource -RecipeRoot (Join-Path $PSScriptRoot 'usb-bridge-recipe') `
+            -SourceRoot (Join-Path $root 'tools') -WorkRoot $workRoot
+        try {
+            & (Join-Path $stage 'build.ps1') -BridgeOnly -Python $Python `
+                -BridgeOutputPath (Join-Path $BridgeDirectory 'iUsbBridge.exe') `
+                -EnvironmentPath (Join-Path $root 'work/usb-touch-bridge-python')
+            if ($LASTEXITCODE) { throw 'USB bridge build failed.' }
+        }
+        finally {
+            Remove-UsbBridgeBuildSource -Stage $stage -WorkRoot $workRoot
+        }
+    }
+    # Remove an older runtime first: the app rejects files missing from the manifest.
+    $oldInternal = Join-Path $toolsDirectory '_internal'
+    if (Test-Path -LiteralPath $oldInternal) { Remove-Item -LiteralPath $oldInternal -Recurse -Force }
+    foreach ($name in 'iUsbBridge.exe', 'iUsbBridge.runtime.json', '_internal') {
+        Copy-Item -LiteralPath (Join-Path $BridgeDirectory $name) -Destination $toolsDirectory -Recurse -Force
+    }
+    $ddiDirectory = Join-Path $toolsDirectory 'ddi'
+    & $Python (Join-Path $PSScriptRoot 'prepare_ddi.py') --destination $ddiDirectory
+    if ($LASTEXITCODE) { throw 'DDI preparation failed.' }
 
     if ($AppleSupportPackagePath) {
         . (Join-Path $PSScriptRoot 'AppleSupportPackage.ps1')

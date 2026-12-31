@@ -15,6 +15,15 @@ Bấm **Ngắt** để về màn chờ. App tự dò lại iPhone khi phiên chi
 
 Bấm **X** để đóng cửa sổ ngay. Nếu cáp vẫn cắm, app dọn phiên USB ở nền. Khi mở lại trong lúc đang dọn, cửa sổ mới sẽ chờ xong rồi tự dò iPhone.
 
+## Điều khiển cảm ứng qua cáp USB
+
+1. Trên iPhone, bật **Cài đặt > Quyền riêng tư & Bảo mật > Chế độ nhà phát triển**, khởi động lại máy và xác nhận. Nếu chưa thấy mục này, bấm **Bật cảm ứng** một lần rồi kiểm tra lại.
+2. Bấm **Bắt đầu**, chờ hình hiện ra, rồi bấm **Bật cảm ứng**. Lần đầu có thể mất vài phút và cần internet để Apple xác thực Developer Disk Image.
+3. Bấm chuột trái để chạm, giữ và kéo để vuốt. Các nút **Home**, **Khóa**, **Âm -**, **Âm +** gửi phím cứng.
+4. Nếu chạm bị lệch khi xoay ngang, bấm nút **Xoay** để đổi chế độ.
+
+Nhật ký lỗi: `%LOCALAPPDATA%\PCMxIOS\touch.log`. Phiên bản này chưa có bàn phím, đa điểm bằng chuột và gán phím.
+
 ## Kiểm thử
 
 Chạy bài thử giả lập với một gói Windows x64 đã đóng gói. Khi build song song báo lỗi `CS2012` trên `iPhoneMirror.Driver.dll`, đặt `$env:BuildInParallel = 'false'` trong shell đó.
@@ -26,7 +35,7 @@ $env:BuildInParallel = 'false'
 
 ## Build từ mã nguồn
 
-Từ thư mục iPhoneMirror, dùng .NET SDK 10.0.301, Visual Studio Build Tools có C++ x64, Windows SDK và CMake 4.2 trở lên.
+Từ thư mục iPhoneMirror, dùng Python 3.13 x64 (thêm `-Python <đường dẫn>` nếu `python` không phải bản này), .NET SDK 10.0.301, Visual Studio Build Tools có C++ x64, Windows SDK và CMake 4.2 trở lên.
 
 ```powershell
 .\scripts\build_usb_viewer.ps1

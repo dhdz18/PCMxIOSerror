@@ -44,6 +44,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Preview.Pointer += Preview_Pointer;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += PollCapture;
         Loaded += (_, _) => Run(RefreshDevicesAsync);
@@ -205,6 +206,8 @@ public partial class MainWindow : Window
             throw;
         }
         _previewWindow = preview;
+        _captureUdid = device.Id;
+        _muxResume = new();
         if (!_closing) _timer.Start();
     }
 
@@ -271,6 +274,8 @@ public partial class MainWindow : Window
             {
                 if (Devices.SelectedItem is Device device) device.SetResolution(capture.Width, capture.Height);
                 Metrics.Text = $"FPS {capture.Fps:F0}";
+                _videoSize = (capture.Width, capture.Height);
+                UpdateTouchButtons();
             }
         }
         catch (Exception error)
@@ -302,6 +307,11 @@ public partial class MainWindow : Window
         _session = 0;
         _previewWindow = 0;
         UpdateButtons();
+        // The bridge must give its USB interface back before capture is torn down.
+        await StopTouchAsync();
+        _videoSize = default;
+        TouchStatus.Text = string.Empty;
+        UpdateTouchButtons();
         if (session == 0) return 0;
         return await Task.Run(() =>
         {
@@ -327,6 +337,7 @@ public partial class MainWindow : Window
             (_session != 0 || Devices.SelectedItem is Device);
         RefreshButton.IsEnabled = Devices.IsEnabled = ready && _session == 0;
         SettingsButton.IsEnabled = ready && _session == 0;
+        UpdateTouchButtons();
     }
 
     private void ShowIdle(string title, string? detail = null)

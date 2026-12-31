@@ -84,7 +84,7 @@ internal static class Program
         Tap(window, Key.Escape);
         await Until(() => toolbar.Visibility == Visibility.Visible, "Esc did not exit fullscreen.");
 
-        Console.WriteLine("Viewer smoke test (view-only) passed.");
+        Console.WriteLine("Viewer smoke test passed (touch needs a real iPhone).");
     }
 
     private static async Task<(ulong, nint)> AttachAsync(MainWindow window)

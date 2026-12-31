@@ -22,6 +22,18 @@
     <ProjectReference Include="..\DriverInstaller\iPhoneMirror.DriverInstaller.csproj"
                       AdditionalProperties="UseAppHost=false;SelfContained=false;PublishSingleFile=false;GenerateRuntimeConfigurationFiles=false;GenerateDependencyFile=false" />
     <Resource Include="Assets\iPhoneView.ico" />
+    <Compile Include="..\App\Services\DirectUsbInputBridge.cs" Link="Touch\Shared\DirectUsbInputBridge.cs" />
+    <Compile Include="..\App\Services\DirectUsbInputBridge.Automation.cs" Link="Touch\Shared\DirectUsbInputBridge.Automation.cs" />
+    <Compile Include="..\App\Services\DirectUsbInputBridge.DeviceHub.cs" Link="Touch\Shared\DirectUsbInputBridge.DeviceHub.cs" />
+    <Compile Include="..\App\Services\DirectUsbInputBridge.NativeKeyboard.cs" Link="Touch\Shared\DirectUsbInputBridge.NativeKeyboard.cs" />
+    <Compile Include="..\App\Services\CoreDeviceTouchProtocol.cs" Link="Touch\Shared\CoreDeviceTouchProtocol.cs" />
+    <Compile Include="..\App\Services\OwnedBridgeProcess.cs" Link="Touch\Shared\OwnedBridgeProcess.cs" />
+    <Compile Include="..\App\Services\CaptureMuxEndpointLease.cs" Link="Touch\Shared\CaptureMuxEndpointLease.cs" />
+    <Compile Include="..\App\Services\UsbMuxResumeContext.cs" Link="Touch\Shared\UsbMuxResumeContext.cs" />
+    <Compile Include="..\App\Services\RuntimeBinaryIntegrity.cs" Link="Touch\Shared\RuntimeBinaryIntegrity.cs" />
+    <Compile Include="..\App\Services\DeviceHubContract.cs" Link="Touch\Shared\DeviceHubContract.cs" />
+    <Compile Include="..\App\Services\Automation\AutomationException.cs" Link="Touch\Shared\AutomationException.cs" />
+    <EmbeddedResource Include="..\..\tools\device_hub_contract.json" LogicalName="IPhoneMirror.App.DeviceHub.contract.json" />
     <InternalsVisibleTo Include="iPhoneView.Tests" />
   </ItemGroup>
 
