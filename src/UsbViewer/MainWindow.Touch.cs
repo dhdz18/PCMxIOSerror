@@ -81,6 +81,7 @@ public partial class MainWindow
         _touchStart?.Cancel();
         _touchStart = null;
         _pending.Clear();
+        _held.Clear();
         _fingerDown = false;
         _orientation = null;
         // Closing the bridge releases every contact on the phone.
@@ -119,6 +120,11 @@ public partial class MainWindow
 
     private void Preview_Pointer(string action, double x, double y, double width, double height)
     {
+        if (_mapping)
+        {
+            PickPoint(action, x, y, width, height);
+            return;
+        }
         if (_bridge is not { IsReady: true })
         {
             _fingerDown = false;
@@ -155,6 +161,7 @@ public partial class MainWindow
         catch (Exception error)
         {
             _pending.Clear();
+            _held.Clear();
             _fingerDown = false;
             if (_bridge is not null)
             {
@@ -182,6 +189,7 @@ public partial class MainWindow
 
     private void Rotation_Click(object sender, RoutedEventArgs e)
     {
+        ReleaseKeys();
         _rotation = (RotationMode)(((int)_rotation + 1) % 3);
         RotationButton.Content = _rotation switch
         {
@@ -197,5 +205,12 @@ public partial class MainWindow
         TouchButton.IsEnabled = !_closing && _session != 0 && (_bridge is not null || _videoSize.Width != 0);
         HomeButton.IsEnabled = LockButton.IsEnabled = VolumeDownButton.IsEnabled =
             VolumeUpButton.IsEnabled = !_closing && _bridge is { IsReady: true };
+        MapButton.IsEnabled = ClearKeysButton.IsEnabled = !_closing && _session != 0 && _videoSize.Width != 0;
+        if (_videoSize.Width == 0 && _mapping)
+        {
+            _mapping = false;
+            _picked = null;
+            MapButton.Content = "Gán phím";
+        }
     }
 }

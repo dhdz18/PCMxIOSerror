@@ -356,12 +356,12 @@ public partial class MainWindow : Window
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.System && e.SystemKey == Key.F4) return;
-        var key = e.Key switch
+        var key = ActualKey(e);
+        if (HandleMappedKeyDown(key, e.IsRepeat))
         {
-            Key.ImeProcessed => e.ImeProcessedKey,
-            Key.System => e.SystemKey,
-            _ => e.Key
-        };
+            e.Handled = true;
+            return;
+        }
         if (key == Key.F11 || (key == Key.Escape && _fullscreen))
         {
             if (!e.IsRepeat) ToggleFullscreen();

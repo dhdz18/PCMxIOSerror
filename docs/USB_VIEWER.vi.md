@@ -22,7 +22,13 @@ Bấm **X** để đóng cửa sổ ngay. Nếu cáp vẫn cắm, app dọn phi�
 3. Bấm chuột trái để chạm, giữ và kéo để vuốt. Các nút **Home**, **Khóa**, **Âm -**, **Âm +** gửi phím cứng.
 4. Nếu chạm bị lệch khi xoay ngang, bấm nút **Xoay** để đổi chế độ.
 
-Nhật ký lỗi: `%LOCALAPPDATA%\PCMxIOS\touch.log`. Phiên bản này chưa có bàn phím, đa điểm bằng chuột và gán phím.
+Nhật ký lỗi: `%LOCALAPPDATA%\PCMxIOS\touch.log`. ### Gán phím
+
+1. Bấm **Gán phím**, bấm vào một chỗ trên màn hình iPhone, rồi nhấn phím muốn gán. Lặp lại cho các phím khác, sau đó bấm **Xong gán phím**.
+2. Bật cảm ứng. Giữ phím là giữ ngón tay tại chỗ đó, thả phím là nhấc ra. Giữ được tối đa 4 phím cùng lúc, cộng với chuột.
+3. Màn hình dọc và ngang có bộ phím riêng. **Xóa phím** xóa bộ của hướng đang hiện.
+
+Vị trí phím lưu tại `%LOCALAPPDATA%\PCMxIOS\keys.json`. Chưa có cần điều khiển WASD, xoay góc nhìn bằng chuột, gõ chữ và dấu phím trên màn hình.
 
 ## Kiểm thử
 

@@ -6,7 +6,9 @@
         MinWidth="660" MinHeight="420"
         Background="#171B23" Foreground="#E8EDF5"
         WindowStartupLocation="CenterScreen"
-        PreviewKeyDown="Window_KeyDown" Closing="Window_Closing">
+        PreviewKeyDown="Window_KeyDown" PreviewKeyUp="Window_KeyUp"
+        Deactivated="Window_Deactivated" InputMethod.IsInputMethodEnabled="False"
+        Closing="Window_Closing">
     <Window.Resources>
         <Style TargetType="Button">
             <Setter Property="MinHeight" Value="32" />
@@ -51,6 +53,10 @@
                 <Button x:Name="VolumeDownButton" Content="Âm -" Tag="234" Click="Hardware_Click"
                         IsEnabled="False" Margin="8,0,0,0" />
                 <Button x:Name="VolumeUpButton" Content="Âm +" Tag="233" Click="Hardware_Click"
+                        IsEnabled="False" Margin="8,0,0,0" />
+                <Button x:Name="MapButton" Content="Gán phím" Click="Map_Click"
+                        IsEnabled="False" MinWidth="108" Margin="8,0,0,0" />
+                <Button x:Name="ClearKeysButton" Content="Xóa phím" Click="ClearKeys_Click"
                         IsEnabled="False" Margin="8,0,0,0" />
                 <Button x:Name="RotationButton" Content="Xoay: Tự động" Click="Rotation_Click"
                         ToolTip="Đổi nếu chạm bị lệch khi xoay ngang" Margin="8,0,0,0" />
