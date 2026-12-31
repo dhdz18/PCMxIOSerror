@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using IPhoneMirror.App.Services;
 using IPhoneView.Touch;
+using TouchPoint = IPhoneMirror.App.Services.TouchPoint;
 
 namespace IPhoneView;
 
