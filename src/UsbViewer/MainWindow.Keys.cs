@@ -25,13 +25,15 @@ public partial class MainWindow
         _mapping = !_mapping;
         _picked = null;
         MapButton.Content = _mapping ? "Xong gán phím" : "Gán phím";
-        ShowMappingStatus(_mapping ? "Bấm vào nút trong game rồi nhấn phím. F2: nút bắn, F3: ống ngắm, F4: tâm joystick, F5: vùng xoay camera." : "Đã thoát gán phím.");
+        UpdateMoveRing();
+        ShowMappingStatus(_mapping ? "Bấm vào nút trong game rồi nhấn phím. Nhấp đúp nút bắn: chuột trái. Nhấp phải nút ngắm: chuột phải, W/A/S/D: tâm joystick, F5: vùng xoay camera." : "Đã thoát gán phím.");
     }
 
     private void ClearKeys_Click(object sender, RoutedEventArgs e)
     {
         ReleaseKeys();
         var saved = _bindings.Clear(Landscape);
+        UpdateMoveRing();
         ShowMappingStatus(saved ? "Đã xóa phím của hướng màn hình này." : "Không lưu được file phím.");
     }
 
@@ -46,23 +48,46 @@ public partial class MainWindow
     private void PickPoint(string action, double x, double y, double width, double height)
     {
         if (action != "down") return;
+        // A double click on the same spot binds the left button (fire).
+        var now = Environment.TickCount64;
+        var twice = now - _lastPick.Time < 500 && Math.Abs(x - _lastPick.X) < 8 && Math.Abs(y - _lastPick.Y) < 8;
+        _lastPick = (twice ? 0 : now, x, y);
+        if (twice)
+        {
+            BindMouse("Fire", "chuột trái", x, y, width, height);
+            return;
+        }
         _picked = TouchMapper.Map(x, y, width, height, _videoSize.Width, _videoSize.Height,
             null, RotationMode.Off, clamp: false);
         if (_picked is not null) ShowMappingStatus("Nhấn phím muốn gán cho chỗ vừa bấm.");
+    }
+
+    private (long Time, double X, double Y) _lastPick;
+
+    private void BindMouse(string name, string label, double x, double y, double width, double height)
+    {
+        _picked = null;
+        if (TouchMapper.Map(x, y, width, height, _videoSize.Width, _videoSize.Height,
+                null, RotationMode.Off, clamp: false) is not { } point) return;
+        var saved = _bindings.Set(new KeyPoint(name, Landscape, point.X, point.Y));
+        ShowMappingStatus(saved ? $"Đã gán {label}." : "Không lưu được file phím.");
     }
 
     // Returns true when the key was used, so it does not also press a button.
     private bool HandleMappedKeyDown(Key key, bool repeat)
     {
         if (key is Key.F11 or Key.Escape or Key.LWin or Key.RWin || _videoSize.Width == 0) return false;
-        if (Preview.Locked && IsMoveKey(key))
+        // WASD is one joystick: once its centre is set, it works with or without aim mode.
+        if (!_mapping && IsMoveKey(key) && _bridge is { IsReady: true } &&
+            (Preview.Locked || _bindings.Find("Move", Landscape) is not null))
         {
             if (_moveKeys.Add(key)) UpdateJoystick();
             return true;
         }
         var name = key switch
         {
-            Key.F2 => "Fire", Key.F3 => "Scope", Key.F4 => "Move", Key.F5 => "Look",
+            Key.F2 => "Fire", Key.F3 => "Scope", Key.F5 => "Look",
+            Key.F4 or Key.W or Key.A or Key.S or Key.D => "Move",
             _ => key.ToString()
         };
         if (_mapping)
@@ -70,6 +95,7 @@ public partial class MainWindow
             if (repeat || _picked is not { } point) return true;
             _picked = null;
             var saved = _bindings.Set(new KeyPoint(name, Landscape, point.U, point.V));
+            UpdateMoveRing();
             ShowMappingStatus(saved ? $"Đã gán {name}. Bấm chỗ tiếp theo." : "Không lưu được file phím.");
             return true;
         }
@@ -114,6 +140,7 @@ public partial class MainWindow
     {
         if (Preview.Locked) StopAim();
         ReleaseKeys();
+        if (_moveRing is not null) _moveRing.IsOpen = false;
     }
 
     private void Window_KeyUp(object sender, KeyEventArgs e)

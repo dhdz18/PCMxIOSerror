@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using IPhoneMirror.App.Services;
 using IPhoneView.Touch;
 
@@ -123,9 +124,24 @@ public partial class MainWindow
 
     private void Preview_Pointer(string action, double x, double y, double width, double height)
     {
+        if (action == "rightup")
+        {
+            HandleMappedKeyUp(Key.F3);
+            return;
+        }
         if (_mapping)
         {
+            if (action == "rightdown")
+            {
+                BindMouse("Scope", "chuột phải", x, y, width, height);
+                return;
+            }
             PickPoint(action, x, y, width, height);
+            return;
+        }
+        if (action == "rightdown")
+        {
+            HoldPoint(Key.F3, "Scope");
             return;
         }
         if (_bridge is not { IsReady: true })
@@ -229,6 +245,7 @@ public partial class MainWindow
             _mapping = false;
             _picked = null;
             MapButton.Content = "Gán phím";
+            UpdateMoveRing();
         }
     }
 }

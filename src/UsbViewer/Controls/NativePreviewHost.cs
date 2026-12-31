@@ -84,7 +84,7 @@ public sealed class NativePreviewHost : HwndHost
         ReleaseCapture();
     }
 
-    private bool _pressed;
+    private bool _pressed, _rightPressed;
     private double _x, _y;
 
     // action is "down", "move" or "up"; all values are client pixels.
@@ -130,6 +130,23 @@ public sealed class NativePreviewHost : HwndHost
                 SetCapture(hwnd);
                 Raise("down", hwnd, lParam);
                 handled = true;
+                break;
+            case 0x0204 or 0x0206: // right button down
+                _rightPressed = true;
+                SetCapture(hwnd);
+                Raise("rightdown", hwnd, lParam);
+                handled = true;
+                break;
+            case 0x0205 when _rightPressed: // right button up
+                _rightPressed = false;
+                Raise("rightup", hwnd, lParam);
+                if (!_pressed) ReleaseCapture();
+                handled = true;
+                break;
+            case 0x0215 when _rightPressed:
+                _rightPressed = false;
+                Report("rightup", hwnd);
+                if (_pressed) { _pressed = false; Report("up", hwnd); }
                 break;
             case 0x0200 when _pressed: // WM_MOUSEMOVE
                 Raise("move", hwnd, lParam);
